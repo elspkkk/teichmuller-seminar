@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#faf9f5"><meta name="description" content="Teichmüller 空间讨论班的研读计划、讨论日程、参考书目与讲者指南。">
+<title>Teichmüller 空间讨论班</title><link rel="icon" href="mark.svg" type="image/svg+xml"><link rel="stylesheet" href="seminar.css">
+<script src="content.js" defer></script><script src="plates.js" defer></script><script src="ellipse.js" defer></script><script src="seminar.js" defer></script></head><body>
+<a class="skip" href="#main" onclick="document.querySelector('main').focus();return false">跳到正文</a>
+<svg xmlns="http://www.w3.org/2000/svg" class="symbol-defs" aria-hidden="true"><defs>
+<symbol id="sign-basis" viewBox="0 0 32 32"><g fill="none" stroke="currentColor" stroke-width="1.55" stroke-linejoin="round"><path d="M3 26h18L28 7H10Z"/><path d="M3 26 28 7" stroke-dasharray="3 2"/><path d="M1 16h26M17 4 8 29" opacity=".5"/></g></symbol>
+<symbol id="sign-seams" viewBox="0 0 32 32"><g fill="none" stroke="currentColor" stroke-width="1.65"><ellipse cx="16" cy="16" rx="14" ry="10"/><circle cx="10" cy="16" r="3.3"/><circle cx="22" cy="16" r="3.3"/><path d="M2 16h4.7m6.6 0h5.4m6.6 0H30" stroke-dasharray="2 1"/></g></symbol>
+<symbol id="sign-collar" viewBox="0 0 32 32"><g fill="none" stroke="currentColor" stroke-width="1.6"><ellipse cx="16" cy="7" rx="10" ry="3"/><path d="M6 7v18c0 4 20 4 20 0V7M8 25c1-8 14-8 16-17"/><path d="M6 25c0-4 20-4 20 0" stroke-dasharray="2 2"/></g></symbol>
+<symbol id="sign-domain" viewBox="0 0 32 32"><g fill="none" stroke="currentColor" stroke-width="1.6"><path d="M10 3v23M22 3v23M2 27h28M4 27a12 12 0 0 1 24 0"/><path d="M10 7h12m-3-2 3 2-3 2"/></g></symbol>
+</defs></svg>
+<header><div class="bar"><a href="#home" class="brand"><img src="mark.svg" alt=""> <span>Teichmüller Seminar</span></a>
+<nav aria-label="主导航"><a href="#home">概览</a><a href="#programme">研读计划</a><a href="#meetings">场次</a><a href="#library">资料与成员</a><a href="#guide">讨论指南</a></nav></div></header>
+<main id="main" tabindex="-1"><noscript>请启用 JavaScript 查看场次和研读计划。</noscript></main>
+<dialog id="plate-dialog" aria-labelledby="dialog-title"><div class="dialog-head"><h2 id="dialog-title"></h2><form method="dialog"><button autofocus>关闭</button></form></div>
+<div class="large-plot" tabindex="0" role="region" aria-label="放大图版，可横向滚动"></div><p class="reference"></p></dialog>
+<footer><span>Teichmüller 空间讨论班</span><a href="#guide">讨论指南</a></footer>
+</body></html>
