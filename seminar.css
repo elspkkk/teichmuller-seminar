@@ -287,3 +287,9 @@ main[data-page="library"],main[data-page="meeting"] { max-width: 69rem; }
   main { width: 100%; }.reader { display: block; }body { font-size: 11pt; color: black; }
   .pagehead { padding-top: 0; }.reading-section,figure,.book { break-inside: avoid; }
 }
+
+.roster { border-collapse: collapse; width: min(100%,42rem); margin-top: 1.5rem; }
+.roster caption { text-align: left; font: 600 1.45rem/1.6 var(--song); margin-bottom: .5rem; }
+.roster th,.roster td { padding: .55rem .45rem; border-bottom: 1px solid var(--rule); text-align: left; }
+.roster thead th { color: var(--secondary); font-size: var(--small); }
+.roster tbody th { white-space: nowrap; font-weight: 500; }

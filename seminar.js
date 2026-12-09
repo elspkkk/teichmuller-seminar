@@ -49,15 +49,24 @@ const dayFormat = new Intl.DateTimeFormat("zh-CN",{timeZone:"Asia/Shanghai",year
 const timeOf = x => Date.parse(x.start || (x.date + "T00:00:00+08:00"));
 const ended = x => (x.start ? Date.parse(x.end) : timeOf(x) + 86400000) <= Date.now();
 function when(x, range=false) {
+  if (!x.start && !x.date) return "日期待定";
   if (!x.start) return dayFormat.format(timeOf(x)) + " · 具体时刻待定";
   const start = dateFormat.format(timeOf(x));
   return (range ? start + " – " + dateFormat.format(Date.parse(x.end)) : start) + "（北京时间）";
 }
 const dated = () => [...meetings].filter(x=>Number.isFinite(timeOf(x))).sort((a,b)=>timeOf(a)-timeOf(b));
 const person = id => people.find(x=>x.id===id)?.name;
+const upcoming = () => [...dated().filter(x=>!ended(x)), ...meetings.filter(x=>!x.start && !x.date)];
+const speakerIds = x => x.speakerIds ?? (x.speakerId ? [x.speakerId] : []);
+function byline(x) {
+  const names=speakerIds(x).map(person).filter(Boolean);
+  if (!names.length) return "";
+  const role=names.length>1?"共同主讲":"主讲";
+  return (x.provisional?"拟由":"由")+names.join("、")+role;
+}
 function home() {
-  const next=dated().find(x=>!ended(x));
-  const logistics=next ? [next.location,person(next.speakerId)].filter(Boolean).join(" · ") : "";
+  const next=upcoming()[0];
+  const logistics=next ? [next.location,byline(next)].filter(Boolean).join(" · ") : "";
   const notice=next
     ? `<p class="notice-title">${link("meeting",next.id,next.title)}</p>
        <p>${esc(when(next))}</p>
@@ -105,12 +114,11 @@ function topic(p, selectedPlate) {
 
 }
 function meetingList(items) {
-  return items.map(x=>`<article class="entry"><h3>${link("meeting",x.id,x.title)}</h3><p>${esc(when(x))} · ${esc(x.location||"地点待定")}${person(x.speakerId)?" · "+esc(person(x.speakerId)):""}</p></article>`).join("");
+  return items.map(x=>`<article class="entry"><h3>${link("meeting",x.id,x.title)}</h3><p>${esc(when(x))}${[x.location,byline(x)].filter(Boolean).map(value=>" · "+esc(value)).join("")}</p></article>`).join("");
 }
 function meetingsPage(tab) {
   const archived=tab==="archive";
-  const list=dated().filter(x=>ended(x)===archived);
-  if(archived) list.reverse();
+  const list=archived ? dated().filter(ended).reverse() : upcoming();
   return head("Meetings","场次","按北京时间列出讨论安排。已结束场次可在往期归档查阅摘要与材料。")+
     `<div class="tabs">${tabLink("meetings","近期场次",!archived)}${tabLink("meetings/archive","往期归档",archived)}</div>`+
     (list.length?meetingList(list):`<section class="empty"><h2>${archived?"暂无往期场次":(meetings.length?"下一场日期待定":"首场日期待定")}</h2><p>${archived?"首次讨论结束后，可在这里查阅场次记录。":"可从第一章的无穷小椭圆与等温坐标接续研读。"}</p>${link("topic",programme[0].id,"查看第一章的研读范围")}</section>`);
@@ -134,8 +142,8 @@ function meeting(x) {
   }).join("");
   return `<a class="back" href="${ended(x)?"#meetings/archive":"#meetings"}">返回场次</a>`+head("Seminar meeting",x.title)+
     `<div class="session-layout"><div class="session-copy"><dl class="facts"><dt>日期</dt><dd>${esc(when(x,true))}</dd>
-    ${x.location?`<dt>地点</dt><dd>${esc(x.location)}</dd>`:""}${person(x.speakerId)?`<dt>主讲</dt><dd>${esc(person(x.speakerId))}</dd>`:""}</dl>
-    <section class="prose"><h2>报告摘要</h2><p>${esc(x.abstract||"摘要待补充。")}</p>
+    ${x.location?`<dt>地点</dt><dd>${esc(x.location)}</dd>`:""}${speakerIds(x).length?`<dt>${x.provisional?"拟定主讲":"主讲"}</dt><dd>${esc(speakerIds(x).map(person).filter(Boolean).join("、"))}</dd>`:""}</dl>
+    <section class="prose">${x.abstract?`<h2>报告摘要</h2><p>${esc(x.abstract)}</p>`:"<h2>报告题目</h2><p>待定。</p>"}
     ${(x.focus||[]).map(item=>`<section class="talk-focus"><h3><span>${esc(item.section)}</span>${esc(item.title)}</h3><p>${esc(item.text)}</p></section>`).join("")}
     ${p?`<h2>会前阅读</h2>${x.reading?`<p>${esc(x.reading)}</p>`:""}<p>${link("topic",p.id,p.title+" · 研读计划")}</p>`:""}
     ${x.questions?.length?"<h2>遗留问题</h2><ul>"+x.questions.map(q=>"<li>"+esc(q)+"</li>").join("")+"</ul>":""}</section></div>
@@ -155,7 +163,12 @@ function library(tab) {
       ${b.to?link("topic",b.to,"进入研读目录"):""}</div></article>`).join("")+'</div>';
   }
   if(key==="materials")body=materials.length?fileList(materials):'<section class="empty"><h2>讲义与板书待收录</h2><p>每份资料按标题、类型和所属场次编目，可从这里或相应的场次页打开。</p></section>';
-  if(key==="people")body=(people.length?people.map(x=>`<article class="entry"><h2>${esc(x.name)}</h2><p>${esc(x.role||"参与者")}</p>${meetingList(dated().filter(m=>m.speakerId===x.id))}</article>`).join(""):'<section class="empty"><h2>成员名录待公布</h2><p>组织者与主讲人确定后在此列出。主讲人的条目会关联到相应场次。</p></section>')+(contact && resourceURL(contact.url)?`<p><a href="${resourceURL(contact.url)}">${esc(contact.label)}</a></p>`:"");
+  if(key==="people")body=(people.length?('<table class="roster"><caption>讨论班成员</caption><thead><tr><th scope="col">姓名</th><th scope="col">主讲安排</th></tr></thead><tbody>'+
+    people.map(member=>{
+      const talks=meetings.filter(m=>speakerIds(m).includes(member.id));
+      const assignments=talks.map(m=>link("meeting",m.id,m.title)+(m.provisional?"（拟定）":"")).join("、");
+      return `<tr><th scope="row">${esc(member.name)}</th><td>${assignments||"—"}</td></tr>`;
+    }).join("")+"</tbody></table>"):'<section class="empty"><h2>成员名录待公布</h2><p>组织者与主讲人确定后在此列出。主讲人的条目会关联到相应场次。</p></section>')+(contact && resourceURL(contact.url)?`<p><a href="${resourceURL(contact.url)}">${esc(contact.label)}</a></p>`:"");
   return head("Library & people","资料与成员")+ `<div class="tabs">${tabLink("library","参考书目",key==="books")}${tabLink("library/materials","讲义与板书",key==="materials")}${tabLink("library/people","成员与联系",key==="people")}</div>`+body;
 }
 function guide(){
@@ -172,7 +185,7 @@ function route(moveFocus=false){
   if(page==="programme")html=programmePage();
   if(page==="topic"){const p=programme.find(x=>x.id===id);if(p)html=topic(p,plate);active="programme"}
   if(page==="meetings")html=meetingsPage(id);
-  if(page==="meeting"){const x=dated().find(x=>x.id===id);if(x)html=meeting(x);active="meetings"}
+  if(page==="meeting"){const x=meetings.find(x=>x.id===id);if(x)html=meeting(x);active="meetings"}
   if(page==="library")html=library(id);
   if(page==="guide")html=guide();
   main.dataset.page=page;

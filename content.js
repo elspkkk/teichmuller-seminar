@@ -61,14 +61,16 @@ window.seminar = {
   ],
   // One real meeting per record. Repeated meetings may share a programmeId.
   meetings: [{
-    id: "2026-12-09", date: "2026-12-09", programmeId: "markings",
-    title: "标记曲面的两种描述",
+    id: "2026-12-09", date: "2026-12-09", speakerIds: ["jiang"], programmeId: "markings",
+    title: "第一场 · 标记曲面的两种描述",
     abstract: "固定参考曲面 R。一个光滑标记既能拉回目标上的复结构，也能拉回与之相容的度量。这两种拉回为什么给出同一个 Teichmüller 点？",
     focus: [
       {section:"§1.4", title:"从圆的像读出映射的畸变", text:"在全纯坐标中分解标记的微分。椭圆的轴比测量点态畸变，Beltrami 系数还记录主轴方向。复合公式给出一个判别：两个标记的系数相同时，它们之间的比较映射双全纯。"},
       {section:"§1.5", title:"从等温坐标找回同一个系数", text:"将正定度量分解为正函数与标准二次型的乘积，写出等温坐标满足的 Beltrami 方程。最后证明定理 1.8：把点态正倍数视为等价，再按与恒等同伦的保向微分同胚取商，就得到带标记的空间。"}
     ],
     reading: "先精读书页 16–23。用 §1.2 的带标记环面检验两种等价关系；§1.3 给出一般亏格的标记语言，§1.1 提供所需的周期格子。"
+  }, {
+    id: "session-2", title: "第二场讨论", provisional: true, speakerIds: ["shen", "wu-yu"]
   }],
   materials: [{
     meetingId: "2026-12-09", title: "Teichmüller Space of Genus g", kind: "英文讲义 · PDF · 9 页",
@@ -81,6 +83,14 @@ window.seminar = {
       {page: 1, range: "1–2", title: "§1.1　椭圆积分与周期", emphasis: "预备"}
     ]
   }],
-  people: [],
+  people: [
+    {id: "jiang", name: "姜伟晋"},
+    {id: "shen", name: "沈添奕"},
+    {id: "wu-yun", name: "仵允华"},
+    {id: "wu-yu", name: "巫宇琨"},
+    {id: "zhang", name: "章梓杭"},
+    {id: "su", name: "苏天元"},
+    {id: "dou", name: "窦文涛"}
+  ],
   contact: null
 };
