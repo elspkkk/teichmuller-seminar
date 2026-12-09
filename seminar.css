@@ -127,8 +127,9 @@ dialog { width: min(68rem, 95vw); max-height: 92vh; overflow-y: auto; padding: c
 dialog::backdrop { background: rgb(43 40 34 / 30%); }
 .dialog-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
 .dialog-head h2 { font-size: 1.45rem; }
-.large-plot { overflow-x: auto; }
-.large-plot img { display: block; width: 100%; min-width: min(42rem,100%); height: auto; }
+.large-plot { overflow-x: auto; overscroll-behavior-x: contain; }
+.large-plot .ellipse-plot { min-width: 30rem; }
+.large-plot img { display: block; width: 100%; min-width: 38rem; height: auto; }
 dialog .reference { margin-top: .65rem; }
 .pagehead { padding: clamp(2rem,4.5vw,4rem) 0 2rem; }
 .pagehead h1 { margin: .4rem 0 .65rem; font-size: clamp(2.1rem,3.5vw,3.4rem); letter-spacing: -.015em; }
@@ -247,10 +248,18 @@ main[data-page="library"],main[data-page="meeting"] { max-width: 69rem; }
 .reference-circle { fill: none; stroke: var(--strong-rule); stroke-dasharray: 4 4; }
 [data-ellipse] { fill: #dbc9b9; fill-opacity: .6; stroke: var(--accent); stroke-width: 2; }
 .plot-axis, .plot-map { stroke: var(--note); stroke-width: .9; fill: none; }
-.plot-text { font: 19px var(--latin); fill: var(--ink); }
+/* Keep TeX spacing independent of CJK tracking, including the live readout. */
+.katex { font-size: 1.08em; letter-spacing: normal; word-spacing: normal; text-indent: 0; }
+.math-punct { white-space: nowrap; }
+.equations { display: flex; align-items: center; flex-wrap: wrap; gap: .7rem 1.8rem;
+  padding: .6rem 0; margin: .55rem 0; color: var(--ink); }
+.equations .katex-display { margin: 0; max-width: 100%; }
+.equations .katex { font-size: 1.16em; }
+@media(max-width:32rem) { .equations { flex-direction: column; align-items: flex-start; gap: 1rem; } }
+
 .ellipse-control { padding: .55rem 1rem; border-block: 1px solid var(--rule); display: flex; gap: .55rem 1rem; justify-content: space-between; align-items: center; flex-wrap: wrap; }
 .ellipse-control label { display: flex; align-items: center; gap: .55rem; flex: 1; }
-.ellipse-control label span,.ellipse-control output { white-space: nowrap; font-size: .93rem; }
+.ellipse-control label > span,.ellipse-control output { white-space: nowrap; font-size: .93rem; }
 .ellipse-control output { font-family: var(--latin); font-variant-numeric: tabular-nums; }
 .ellipse-control input { flex: 1; min-width: 4rem; width: 5rem; height: 2.75rem; accent-color: var(--accent); }
 .atlas-controls button { line-height: 1.4; }

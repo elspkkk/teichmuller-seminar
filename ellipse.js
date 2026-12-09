@@ -13,19 +13,21 @@ function ellipsePlot(k) {
     <ellipse data-ellipse cx="391" cy="101" rx="${a}" ry="${b}"/>
     <g class="plot-axis"><path d="M48 101H188 M118 38V164 M300 101H484 M391 38V164"/></g>
     <g class="plot-map"><path d="M211 101H276m-7 -4 7 4 -7 4"/></g>
-    <g class="plot-text" text-anchor="middle"><text x="244" y="88" font-style="italic">df</text>
-    <text x="118" y="191">|z| = 1</text><text x="391" y="191">w = z + k z̄</text></g>
+    <image href="${figureURL("ellipse-labels")}" x="0" y="0" width="520" height="216"/>
   </svg>`;
 }
+function ellipseValues(k) {
+  return math("k="+k.toFixed(2))+"　轴比 "+math("K="+((1+k)/(1-k)).toFixed(2));
+}
 function ellipseControl(k) {
-  return `<div class="ellipse-control"><label><span>调节 <i>k</i> = |μ|</span>
+  return `<div class="ellipse-control"><label><span>调节 ${math(String.raw`k=|\mu|`)}</span>
     <input type="range" min="0" max=".8" step=".05" value="${k}" aria-label="Beltrami 系数的模"></label>
-    <output>k = ${k.toFixed(2)}　 轴比 K = ${((1+k)/(1-k)).toFixed(2)}</output></div>`;
+    <output>${ellipseValues(k)}</output></div>`;
 }
 function updateEllipse(input) {
   const root=input.closest("figure"), k=input.valueAsNumber;
   const shape=root.querySelector("[data-ellipse]");
   shape.setAttribute("rx",46*(1+k));
   shape.setAttribute("ry",46*(1-k));
-  root.querySelector("output").textContent="k = "+k.toFixed(2)+"　 轴比 K = "+((1+k)/(1-k)).toFixed(2);
+  root.querySelector("output").innerHTML=ellipseValues(k);
 }

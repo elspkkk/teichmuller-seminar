@@ -2,6 +2,30 @@
 const { programme, meetings, materials, people, contact } = window.seminar;
 const main = document.querySelector("main");
 const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function math(tex, display=false) {
+  return katex.renderToString(tex, {displayMode:display, output:"htmlAndMathml", trust:false, strict:"error"});
+}
+function prose(text) {
+  let html = "", end = 0;
+  for (const match of text.matchAll(/\$([^$]+)\$([。，、；：！？）]*)/g)) {
+    html += esc(text.slice(end,match.index));
+    const formula = math(match[1]);
+    html += match[2] ? '<span class="math-punct">'+formula+esc(match[2])+'</span>' : formula;
+    end = match.index + match[0].length;
+  }
+  return html + esc(text.slice(end));
+}
+const formulaGroups = {
+  beltrami: [String.raw`\mu_f=\frac{F_{\bar z}}{F_z}`, String.raw`K(z)=\frac{1+|\mu_f(z)|}{1-|\mu_f(z)|}`],
+  metric: [String.raw`\mathrm{d}s^2=\lambda\,\bigl|\mathrm{d}z+\mu\,\mathrm{d}\bar z\bigr|^2`, String.raw`w_{\bar z}=\mu\,w_z`]
+};
+function equations(group) {
+  if (!group) return "";
+  return '<div class="equations">'+formulaGroups[group].map(tex=>math(tex,true)).join("")+'</div>';
+}
+function figureURL(id) {
+  return "figures/"+id+".svg?v="+figureVersions[id];
+}
 const href = (page, id) => "#" + page + (id ? "/" + encodeURIComponent(id) : "");
 const link = (page, id, title) => `<a href="${href(page,id)}">${esc(title)}</a>`;
 function resourceURL(value) {
@@ -21,7 +45,7 @@ function volumeIndex(p, detailed=false) {
     <a href="${href("topic",p.id)}/${block.anchor || "part-"+(i+1)}">
       <span class="block-name">${esc(block.title)}</span>
       <span class="locator">${block.emphasis?esc(block.emphasis)+" · ":""}${esc(block.locator || block.ref)}</span>
-    </a>${detailed?`<p>${esc(block.stop)}</p>`:""}</li>`).join("");
+    </a>${detailed?`<p>${prose(block.stop)}</p>`:""}</li>`).join("");
   return `<section class="volume">
     <div class="volume-head">${sign(p.sign)}<div><p class="volume-author">${esc(p.authors)} <span>·</span> ${esc(p.range)}</p>
     <h3><a href="${href("topic",p.id)}">${esc(p.title)}</a></h3></div></div>
@@ -34,7 +58,7 @@ function referenceText(text) {
 }
 function plateBody(id) {
   const p=plates[id];
-  const diagram=id==="ellipse" ? ellipsePlot(.35)+ellipseControl(.35) : `<img src="figures/${id}.svg" width="600" height="360" alt="${esc(p.alt)}">`;
+  const diagram=id==="ellipse" ? ellipsePlot(.35)+ellipseControl(.35) : `<img src="${figureURL(id)}" width="600" height="360" alt="${esc(p.alt)}">`;
   return `${diagram}
     <figcaption><div><strong>${esc(p.title)}</strong><span class="plate-source">${referenceText(p.source)} <span class="citation-unit">· 重绘</span></span></div>
     <button class="enlarge" type="button" data-enlarge="${id}" aria-label="放大图版：${esc(p.title)}">放大图版</button></figcaption>`;
@@ -42,7 +66,7 @@ function plateBody(id) {
 function atlas(keys, first=keys[0]) {
   return `<div class="atlas"><figure>${plateBody(first)}</figure>
     <div class="atlas-controls" role="group" aria-label="选择教材图版">${keys.map(k=>`<button type="button" data-plate="${k}" aria-pressed="${k===first}">${esc(plates[k].label)}</button>`).join("")}</div>
-    <details><summary>读图说明</summary><p>${esc(plates[first].note)}</p></details></div>`;
+    <details><summary>读图说明</summary><p>${prose(plates[first].note)}</p></details></div>`;
 }
 const dateFormat = new Intl.DateTimeFormat("zh-CN",{timeZone:"Asia/Shanghai",year:"numeric",month:"long",day:"numeric",hour:"2-digit",minute:"2-digit",hourCycle:"h23"});
 const dayFormat = new Intl.DateTimeFormat("zh-CN",{timeZone:"Asia/Shanghai",year:"numeric",month:"long",day:"numeric",weekday:"long"});
@@ -89,7 +113,7 @@ function home() {
 function programmePage() {
   return head("Reading programme","寒假前的研读计划","共同阅读 Imayoshi–Taniguchi 第一章和 Benedetti–Petronio §B.4 的主要内容。各段可按实际进度分场。")+
     `<div class="programme-columns">${programme.map(p=>volumeIndex(p,true)).join("")}</div>
-    <section class="prose"><h2>两本书在哪里接上？</h2><p>第一章从标记映射拉回一个共形结构。到了 §B.4，固定一张亏格至少为二的闭可定向参考曲面，在每个共形类中取曲率为 −1 的度量，再测量裤分解中的闭测地线。标记告诉我们，在两张曲面上应当比较哪两条闭测地线。</p></section>`;
+    <section class="prose"><h2>两本书在哪里接上？</h2><p>第一章从标记映射拉回一个共形结构。到了 §B.4，固定一张亏格至少为二的闭可定向参考曲面，在每个共形类中取曲率为 ${math("-1")} 的度量，再测量裤分解中的闭测地线。标记告诉我们，在两张曲面上应当比较哪两条闭测地线。</p></section>`;
 }
 const compactReader=matchMedia("(max-width:45rem)");
 compactReader.addEventListener("change",()=>{
@@ -104,10 +128,10 @@ function topic(p, selectedPlate) {
   const blocks=p.blocks.map((b,i)=>`<section class="reading-section">
     <h2 id="${sections[i].anchor}" tabindex="-1">${esc(b.title)}</h2><p class="reference">${referenceText(b.ref)}${b.figure && p.plates.includes(b.figure)?
       ` <a class="figure-ref" href="${href("topic",p.id)}/figures/${b.figure}">图版 · ${esc(plates[b.figure].label)}</a>`:""}</p>
-    <dl>${[["会前准备",b.prepare],["黑板讨论",b.discuss],["本段目标",b.stop]].map(([name,value])=>`<dt>${name}</dt><dd>${esc(value)}</dd>`).join("")}</dl></section>`).join("");
+    <dl>${[["会前准备",b.prepare],["黑板讨论",b.discuss],["本段目标",b.stop]].map(([name,value])=>`<dt>${name}</dt><dd>${prose(value)}${name==="黑板讨论"?equations(b.equations):""}</dd>`).join("")}</dl></section>`).join("");
   return `<a class="back" href="#programme">研读计划</a>`+head(p.english,p.title,p.authors+" · "+p.book+" · "+p.range)+
     `<div class="reader"><aside><details class="contents" ${compactReader.matches?"":"open"}><summary>本页目录</summary><nav aria-label="本页目录"><ol>${contents}</ol></nav></details></aside>
-    <article><div class="question"><span>研读问题</span><p>${esc(p.question)}</p></div>${blocks}
+    <article><div class="question"><span>研读问题</span><p>${prose(p.question)}</p></div>${blocks}
     <section class="reading-section"><h2 id="figures" tabindex="-1">教材图版</h2>${atlas(p.plates,p.plates.includes(selectedPlate)?selectedPlate:p.plates[0])}</section>
     <section class="reading-section"><h2 id="sessions" tabindex="-1">对应场次</h2>${meetings.some(x=>x.programmeId===p.id)?meetingList(meetings.filter(x=>x.programmeId===p.id)):"<p>日期和主讲人待定。</p>"}
     <p class="related">${other?link("topic",other.id,other.title):""} ${link("library",null,"查阅书目")}</p></section></article></div>`;
@@ -127,7 +151,7 @@ function tabLink(path,title,active) {
   return `<a href="#${path}"${active?' aria-current="page"':''}>${title}</a>`;
 }
 function fileList(files) {
-  return files.map(x=>`<article class="entry"><span class="source">${esc(x.kind||"资料")}</span><h3>${resourceURL(x.url)?`<a href="${resourceURL(x.url)}">${esc(x.title)}</a>`:esc(x.title)}</h3>${meetings.some(m=>m.id===x.meetingId)?"<p>"+link("meeting",x.meetingId,"所属场次")+"</p>":""}</article>`).join("");
+  return files.map(x=>`<article class="entry"><span class="source">${esc(x.kind||"资料")}</span><h3>${resourceURL(x.url)?`<a href="${resourceURL(x.url)}">${prose(x.title)}</a>`:prose(x.title)}</h3>${meetings.some(m=>m.id===x.meetingId)?"<p>"+link("meeting",x.meetingId,"所属场次")+"</p>":""}</article>`).join("");
 }
 function meeting(x) {
   const p=programme.find(p=>p.id===x.programmeId);
@@ -137,14 +161,14 @@ function meeting(x) {
     const contents=url && file.sections?.length ? `<nav aria-label="讲义分节页码"><ol class="handout-index">${file.sections.map(section=>
       `<li><a href="${url}#page=${Number(section.page)}"><span>${section.emphasis?`<small class="section-role">${esc(section.emphasis)}</small>`:""}${esc(section.title)}</span><span class="folio">第 ${esc(section.range)} 页</span></a></li>`
     ).join("")}</ol></nav>` : "";
-    return `<article class="handout"><p class="source">${esc(file.kind||"资料")}</p><h3>${esc(file.title)}</h3>
+    return `<article class="handout"><p class="source">${esc(file.kind||"资料")}</p><h3>${prose(file.title)}</h3>
       ${url?`<a class="read-file" href="${url}">打开${contents?"完整讲义":"资料"}</a>`:""}${contents}</article>`;
   }).join("");
   return `<a class="back" href="${ended(x)?"#meetings/archive":"#meetings"}">返回场次</a>`+head("Seminar meeting",x.title)+
     `<div class="session-layout"><div class="session-copy"><dl class="facts"><dt>日期</dt><dd>${esc(when(x,true))}</dd>
     ${x.location?`<dt>地点</dt><dd>${esc(x.location)}</dd>`:""}${speakerIds(x).length?`<dt>${x.provisional?"拟定主讲":"主讲"}</dt><dd>${esc(speakerIds(x).map(person).filter(Boolean).join("、"))}</dd>`:""}</dl>
-    <section class="prose">${x.abstract?`<h2>报告摘要</h2><p>${esc(x.abstract)}</p>`:"<h2>报告题目</h2><p>待定。</p>"}
-    ${(x.focus||[]).map(item=>`<section class="talk-focus"><h3><span>${esc(item.section)}</span>${esc(item.title)}</h3><p>${esc(item.text)}</p></section>`).join("")}
+    <section class="prose">${x.abstract?`<h2>报告摘要</h2><p>${prose(x.abstract)}</p>`:"<h2>报告题目</h2><p>待定。</p>"}
+    ${(x.focus||[]).map(item=>`<section class="talk-focus"><h3><span>${esc(item.section)}</span>${esc(item.title)}</h3><p>${prose(item.text)}</p>${equations(item.equations)}</section>`).join("")}
     ${p?`<h2>会前阅读</h2>${x.reading?`<p>${esc(x.reading)}</p>`:""}<p>${link("topic",p.id,p.title+" · 研读计划")}</p>`:""}
     ${x.questions?.length?"<h2>遗留问题</h2><ul>"+x.questions.map(q=>"<li>"+esc(q)+"</li>").join("")+"</ul>":""}</section></div>
     <section class="session-files"><h2>场次资料</h2>${handouts||"<p>本场资料待补充。</p>"}</section></div>`;
@@ -208,8 +232,8 @@ main.addEventListener("click",event=>{
     const plot=dialog.querySelector(".large-plot");
     const original=enlarge.closest("figure").querySelector("img, svg");
     plot.replaceChildren(original.cloneNode(true));
-    const parameters=enlarge.closest("figure").querySelector("output")?.textContent;
-    dialog.querySelector(".reference").textContent=[plate.source,"重绘",parameters].filter(Boolean).join(" · ");
+    const slider=enlarge.closest("figure").querySelector("input[type=range]");
+    dialog.querySelector(".reference").innerHTML=referenceText(plate.source)+" · 重绘"+(slider?" · "+ellipseValues(slider.valueAsNumber):"");
     dialog.showModal();
     plot.scrollLeft=0;
     zoomFrom(original,plot.firstElementChild);
@@ -222,7 +246,7 @@ main.addEventListener("click",event=>{
   const figure=parent.querySelector("figure");
   figure.innerHTML=plateBody(id);
   reveal(figure.querySelector("svg,img"));
-  parent.querySelector("details p").textContent=plates[id].note;
+  parent.querySelector("details p").innerHTML=prose(plates[id].note);
   parent.querySelectorAll("[data-plate]").forEach(b=>b.setAttribute("aria-pressed",String(b===button)));
 });
 

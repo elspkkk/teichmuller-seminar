@@ -7,26 +7,26 @@ window.seminar = {
       reading: "Imayoshi–Taniguchi · Ch. 1", short: "从标记映射的微分与度量的共形类出发，比较同一参考曲面上的复结构。",
       question: "固定一张有标记的曲面，怎样从映射的微分和度量的共形类读出同一个 Teichmüller 点？",
       blocks: [
-        {anchor:"part-3", title:"拟共形映射与 Beltrami 微分", figure:"ellipse", locator:"§1.4", emphasis:"主讲",
+        {anchor:"part-3", equations:"beltrami", title:"拟共形映射与 Beltrami 微分", figure:"ellipse", locator:"§1.4", emphasis:"主讲",
          ref:"Imayoshi–Taniguchi §1.4，书页 16–20，图 1.11、命题 1.5 与定理 1.6",
-         prepare:"取保向微分同胚 f，在源和目标的全纯坐标中写出局部表示 F。用正雅可比说明 F 的复线性部分非零。",
+         prepare:"取保向微分同胚 $f$，在源和目标的全纯坐标中写出局部表示 $F$。用正雅可比说明 $F$ 的复线性部分非零。",
          discuss:"把单位圆送到无穷小椭圆。从长短轴之比读出畸变，再跟踪换坐标时系数的相位。用复合公式比较两个标记映射，判断目标之间的比较映射何时双全纯。",
          stop:"能从局部的轴比走到全局的等价关系，解释同一个 Beltrami 微分为何确定同一种拉回复结构。"},
-        {anchor:"part-4", title:"等温坐标与共形度量", figure:"ellipse", locator:"§1.5", emphasis:"主讲",
+        {anchor:"part-4", equations:"metric", title:"等温坐标与共形度量", figure:"ellipse", locator:"§1.5", emphasis:"主讲",
          ref:"Imayoshi–Taniguchi §1.5，书页 20–23，公式 (1.10)、(1.12) 与定理 1.8",
          prepare:"写下一般正定度量的三个实系数。观察把度量乘以正函数时，长度和夹角分别怎样改变。",
-         discuss:"将度量写成正函数乘以 |dz + μ dz̄|² 的形式。由等温坐标方程读出同一个 μ，再把目标上的相容度量沿标记拉回参考曲面。",
+         discuss:"由度量的局部表达式读出正函数 $\\lambda$ 与复系数 $\\mu$。在等温坐标方程中辨认同一个 $\\mu$，再把目标上的相容度量沿标记拉回参考曲面。",
          stop:"能说明定理 1.8 中的两种等价关系，指出哪个商保留标记，以及正函数因子在哪里被消去。"},
         {anchor:"part-2", title:"复环面的周期与标记", figure:"domain", locator:"§1.2", emphasis:"主要例子",
          ref:"Imayoshi–Taniguchi §1.2，书页 9–14，定理 1.1–1.3",
-         prepare:"把一个正向周期基归一化为 (1, τ)，在上半平面中标出 τ 与 τ + 1。",
-         discuss:"比较换基前后的格子和两条有序闭路。解释无标记环面的参数为何需对模群取商，以及标准标记为何唯一确定 τ。",
+         prepare:"把一个正向周期基归一化为 $(1,\\tau )$，在上半平面中标出 $\\tau$ 与 $\\tau +1$。",
+         discuss:"比较换基前后的格子和两条有序闭路。解释无标记环面的参数为何需对模群取商，以及标准标记为何唯一确定 $\\tau$。",
          stop:"能用同一对环面分别检验双全纯等价和带标记等价。"},
         {anchor:"part-5", title:"把标记推广到高亏格", locator:"§1.3", emphasis:"过渡",
          ref:"Imayoshi–Taniguchi §1.3，定理 1.4",
-         prepare:"固定参考曲面 R 与一组典范生成元。",
-         discuss:"用 f 把生成元送到目标曲面，写出两个标记之间的同伦条件。",
-         stop:"明确随后比较的映射都以 R 为定义域。"},
+         prepare:"固定参考曲面 $R$ 与一组典范生成元。",
+         discuss:"用 $f$ 把生成元送到目标曲面，写出两个标记之间的同伦条件。",
+         stop:"明确随后比较的映射都以 $R$ 为定义域。"},
         {anchor:"part-1", title:"从椭圆积分得到周期格子", figure:"basis", locator:"§1.1", emphasis:"预备",
          ref:"Imayoshi–Taniguchi §1.1，图 1.8（书页 7）",
          prepare:"回顾双叶曲面上的椭圆积分。",
@@ -55,7 +55,7 @@ window.seminar = {
         {title: "粘回曲面时记录扭转", figure: "twist", locator: "书页 73–81", ref: "Benedetti–Petronio，书页 73–81，图 B.23–25、定理 B.4.17 与 B.4.21",
          prepare: "在两条等长边界上标出参考接缝的端点。剪开一条领圈并把它展开成带状，画出粘合端点沿边界移动的情形。",
          discuss: "固定裤分解、边界定向与扭转零点，沿每条剪缝记录长度和实扭转。比较相差一整圈的两个粘合，追踪穿过领圈的标记曲线。",
-         stop: "对闭亏格 g ≥ 2 的情形，能数出 3g−3 个正长度和同样多个实扭转，并解释忘掉标记后为什么还要考虑映射类群的作用。"}
+         stop: "对闭亏格 $g\\ge 2$ 的情形，能数出 $3g-3$ 个正长度和同样多个实扭转，并解释忘掉标记后为什么还要考虑映射类群的作用。"}
       ]
     }
   ],
@@ -63,17 +63,17 @@ window.seminar = {
   meetings: [{
     id: "2026-12-09", date: "2026-12-09", speakerIds: ["jiang"], programmeId: "markings",
     title: "第一场 · 标记曲面的两种描述",
-    abstract: "固定参考曲面 R。一个光滑标记既能拉回目标上的复结构，也能拉回与之相容的度量。这两种拉回为什么给出同一个 Teichmüller 点？",
+    abstract: "固定参考曲面 $R$。一个光滑标记既能拉回目标上的复结构，也能拉回与之相容的度量。这两种拉回为什么给出同一个 Teichmüller 点？",
     focus: [
-      {section:"§1.4", title:"从圆的像读出映射的畸变", text:"在全纯坐标中分解标记的微分。椭圆的轴比测量点态畸变，Beltrami 系数还记录主轴方向。复合公式给出一个判别：两个标记的系数相同时，它们之间的比较映射双全纯。"},
-      {section:"§1.5", title:"从等温坐标找回同一个系数", text:"将正定度量分解为正函数与标准二次型的乘积，写出等温坐标满足的 Beltrami 方程。最后证明定理 1.8：把点态正倍数视为等价，再按与恒等同伦的保向微分同胚取商，就得到带标记的空间。"}
+      {section:"§1.4", equations:"beltrami", title:"从圆的像读出映射的畸变", text:"把标记在全纯坐标中的表示记为 $F$。微分把圆送到椭圆，其轴比 $K(z)$ 测量点态畸变。系数非零时，其辐角的一半给出源坐标中的最大伸长方向（模 $\\pi$）。复合公式给出一个判别：两个标记的系数相同时，它们之间的比较映射双全纯。"},
+      {section:"§1.5", equations:"metric", title:"从等温坐标找回同一个系数", text:"将度量写成下式，其中 $\\lambda>0$、$|\\mu|<1$。等温坐标 $w$ 满足的 Beltrami 方程含有同一个系数。最后证明定理 1.8：把点态正倍数视为等价，再按与恒等同伦的保向微分同胚取商，就得到带标记的空间。"}
     ],
     reading: "先精读书页 16–23。用 §1.2 的带标记环面检验两种等价关系；§1.3 给出一般亏格的标记语言，§1.1 提供所需的周期格子。"
   }, {
     id: "session-2", title: "第二场讨论", provisional: true, speakerIds: ["shen", "wu-yu"]
   }],
   materials: [{
-    meetingId: "2026-12-09", title: "Teichmüller Space of Genus g", kind: "英文讲义 · PDF · 9 页",
+    meetingId: "2026-12-09", title: "Teichmüller Space of Genus $g$", kind: "英文讲义 · PDF · 9 页",
     url: "files/RiemannSurfaces-Seminar-2026-12-09-en.pdf",
     sections: [
       {page: 6, range: "6–7", title: "§1.4　拟共形映射与 Beltrami 系数", emphasis: "主讲"},
