@@ -40,15 +40,15 @@ function head(en, zh, desc="") {
 function sign(id) {
   return `<svg class="sign" viewBox="0 0 32 32" aria-hidden="true"><use href="#sign-${id}"/></svg>`;
 }
-function volumeIndex(p, detailed=false) {
+function volumeIndex(p) {
   const rows=p.blocks.map((block,i)=>`<li class="${block.emphasis==="主讲"?"principal":""}">
     <a href="${href("topic",p.id)}/${block.anchor || "part-"+(i+1)}">
       <span class="block-name">${esc(block.title)}</span>
       <span class="locator">${block.emphasis?esc(block.emphasis)+" · ":""}${esc(block.locator || block.ref)}</span>
-    </a>${detailed?`<p>${prose(block.stop)}</p>`:""}</li>`).join("");
+    </a></li>`).join("");
   return `<section class="volume">
-    <div class="volume-head">${sign(p.sign)}<div><p class="volume-author">${esc(p.authors)} <span>·</span> ${esc(p.range)}</p>
-    <h3><a href="${href("topic",p.id)}">${esc(p.title)}</a></h3></div></div>
+    <div class="volume-head">${sign(p.sign)}<p class="volume-author">${esc(p.authors)} <span>·</span> ${esc(p.range)}</p>
+    <h2><a href="${href("topic",p.id)}">${esc(p.title)} ${arrow}</a></h2><p>${esc(p.short)}</p></div>
     <ol class="index-rows">${rows}</ol></section>`;
 }
 // Keep short figure numbers and page ranges together when Chinese text wraps.
@@ -74,7 +74,7 @@ const timeOf = x => Date.parse(x.start || (x.date + "T00:00:00+08:00"));
 const ended = x => (x.start ? Date.parse(x.end) : timeOf(x) + 86400000) <= Date.now();
 function when(x, range=false) {
   if (!x.start && !x.date) return "日期待定";
-  if (!x.start) return dayFormat.format(timeOf(x)) + " · 具体时刻待定";
+  if (!x.start) return dayFormat.format(timeOf(x)) + (ended(x) ? "" : " · 具体时刻待定");
   const start = dateFormat.format(timeOf(x));
   return (range ? start + " – " + dateFormat.format(Date.parse(x.end)) : start) + "（北京时间）";
 }
@@ -88,31 +88,59 @@ function byline(x) {
   const role=names.length>1?"共同主讲":"主讲";
   return (x.provisional?"拟由":"由")+names.join("、")+role;
 }
+const arrow = '<svg class="arrow" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>';
+
 function home() {
-  const next=upcoming()[0];
-  const logistics=next ? [next.location,byline(next)].filter(Boolean).join(" · ") : "";
-  const notice=next
-    ? `<p class="notice-title">${link("meeting",next.id,next.title)}</p>
-       <p>${esc(when(next))}</p>
-       ${logistics ? "<p>"+esc(logistics)+"</p>" : ""}`
-    : dated().length
-      ? '<p class="notice-title">下一场日期待定</p><p>'+link("meetings","archive","查阅往期报告与讲义")+'</p>'
-      : '<p class="notice-title">首场日期待定</p>';
-  return `<section class="masthead"><div class="mast-copy"><p class="term">几何与拓扑 <span>／</span> 寒假前研读</p>
-    <h1><span lang="en">Teichmüller</span> <span>空间讨论班</span></h1>
-    <p>用拟共形映射和共形度量描述标记曲面，再从双曲几何研究它的长度与扭转。</p></div>
-    <aside class="notice"><h2>近期场次</h2>${notice}${link("meetings",null,"查看场次安排")}</aside></section>
-    <div class="home-grid"><section class="curriculum"><div class="rule-heading"><h2>共同研读</h2>${link("programme",null,"完整研读计划")}</div>
-      ${programme.map(p=>volumeIndex(p)).join("")}</section>
-    <aside class="companion"><section><div class="rule-heading"><h2>教材图版</h2>${link("library",null,"参考书目")}</div>
-      ${atlas(["ellipse","domain","basis","seams","twist"])}</section>
-      <section class="desk-links"><h2>讨论班资料</h2><ul>
-      <li>${link("guide",null,"主讲与会前准备")}</li><li>${link("library","materials","讲义与板书")}</li>
-      <li>${link("meetings","archive","往期场次")}</li><li>${link("library","people","成员与联系")}</li></ul></section></aside></div>`;
+  const future = upcoming();
+  const recent = [...future.slice(0,1), ...dated().filter(ended).reverse(), ...future.slice(1)].slice(0,2);
+  const handout = [...materials].reverse().find(file => resourceURL(file.url) && file.sections?.length);
+  const rows = recent.map(item => {
+    const date = item.date || item.start;
+    const label = date ? new Intl.DateTimeFormat("zh-CN", {
+      timeZone:"Asia/Shanghai", year:"numeric", month:"long", day:"numeric"
+    }).format(timeOf(item)) : "日期待定";
+    const speakers = speakerIds(item).map(person).filter(Boolean).join("、");
+    return `<a class="meeting-row" href="${href("meeting",item.id)}">
+      <span class="meeting-date">${esc(label)}</span>
+      <span class="meeting-title">${esc(item.title)}</span>
+      <span class="meeting-names">${speakers ? esc(speakers) + (item.provisional ? "（拟定）" : "") : "主讲待定"}</span>${arrow}</a>`;
+  }).join("");
+  return `<section class="masthead">
+    <div class="mast-copy">
+      <h1><span lang="en">Teichmüller</span> <span>空间讨论班</span></h1>
+      <p>从拟共形映射与共形度量出发，<br>研究标记曲面的复结构与双曲几何。</p>
+      <div class="mast-actions">
+        <a class="primary" href="#programme">研读计划 ${arrow}</a>
+        ${handout ? `<a class="handout-link" href="${resourceURL(handout.url)}">${handout.meetingId==="2026-12-09"?"第一讲讲义":"最新讲义"} <span>PDF</span>${arrow}</a>` : ""}
+      </div>
+    </div>
+    <a class="cover" href="#atlas" aria-label="浏览教材图版">
+      <img src="surface.svg" width="618" height="472" alt="带有两族网格线的变形环面，赤陶色曲线沿环面绕行" fetchpriority="high">
+    </a>
+  </section>
+  <section class="recent"><div class="section-head"><h2>近期场次</h2>
+    <a href="#meetings">全部场次 ${arrow}</a></div>
+    ${rows || "<p>首场日期待定</p>"}
+  </section>`;
+}
+
+function atlasPage(id) {
+  const keys = Object.keys(plates);
+  const selected = keys.includes(id) ? id : keys[0];
+  const options = keys.map(key =>
+    `<a href="#atlas/${key}" ${selected===key?'aria-current="page"':""}>${esc(plates[key].label)}${arrow}</a>`
+  ).join("");
+  return head("Illustrations","教材图版")+
+    `<div class="gallery">
+      <nav aria-label="选择教材图版">${options}</nav>
+      <div class="atlas"><figure>${plateBody(selected)}</figure>
+        <p class="plate-note">${prose(plates[selected].note)}</p>
+      </div>
+    </div>`;
 }
 function programmePage() {
-  return head("Reading programme","寒假前的研读计划","共同阅读 Imayoshi–Taniguchi 第一章和 Benedetti–Petronio §B.4 的主要内容。各段可按实际进度分场。")+
-    `<div class="programme-columns">${programme.map(p=>volumeIndex(p,true)).join("")}</div>
+  return head("Reading programme","寒假前的研读计划")+
+    `${programme.map(volumeIndex).join("")}
     <section class="prose"><h2>两本书在哪里接上？</h2><p>第一章从标记映射拉回一个共形结构。到了 §B.4，固定一张亏格至少为二的闭可定向参考曲面，在每个共形类中取曲率为 ${math("-1")} 的度量，再测量裤分解中的闭测地线。标记告诉我们，在两张曲面上应当比较哪两条闭测地线。</p></section>`;
 }
 const compactReader=matchMedia("(max-width:45rem)");
@@ -143,7 +171,7 @@ function meetingList(items) {
 function meetingsPage(tab) {
   const archived=tab==="archive";
   const list=archived ? dated().filter(ended).reverse() : upcoming();
-  return head("Meetings","场次","按北京时间列出讨论安排。已结束场次可在往期归档查阅摘要与材料。")+
+  return head("Meetings","场次")+
     `<div class="tabs">${tabLink("meetings","近期场次",!archived)}${tabLink("meetings/archive","往期归档",archived)}</div>`+
     (list.length?meetingList(list):`<section class="empty"><h2>${archived?"暂无往期场次":(meetings.length?"下一场日期待定":"首场日期待定")}</h2><p>${archived?"首次讨论结束后，可在这里查阅场次记录。":"可从第一章的无穷小椭圆与等温坐标接续研读。"}</p>${link("topic",programme[0].id,"查看第一章的研读范围")}</section>`);
 }
@@ -164,9 +192,13 @@ function meeting(x) {
     return `<article class="handout"><p class="source">${esc(file.kind||"资料")}</p><h3>${prose(file.title)}</h3>
       ${url?`<a class="read-file" href="${url}">打开${contents?"完整讲义":"资料"}</a>`:""}${contents}</article>`;
   }).join("");
-  return `<a class="back" href="${ended(x)?"#meetings/archive":"#meetings"}">返回场次</a>`+head("Seminar meeting",x.title)+
+  const heading = x.title.split(" · ");
+  const label = heading.length>1 ? heading.shift() : "Seminar meeting";
+  const pdf = files.find(file=>file.sections?.length && resourceURL(file.url));
+  return `<a class="back" href="${ended(x)?"#meetings/archive":"#meetings"}">返回场次</a>`+head(label,heading.join(" · "))+
     `<div class="session-layout"><div class="session-copy"><dl class="facts"><dt>日期</dt><dd>${esc(when(x,true))}</dd>
     ${x.location?`<dt>地点</dt><dd>${esc(x.location)}</dd>`:""}${speakerIds(x).length?`<dt>${x.provisional?"拟定主讲":"主讲"}</dt><dd>${esc(speakerIds(x).map(person).filter(Boolean).join("、"))}</dd>`:""}</dl>
+    ${pdf?`<a class="mobile-pdf" href="${resourceURL(pdf.url)}">打开讲义 PDF ${arrow}</a>`:""}
     <section class="prose">${x.abstract?`<h2>报告摘要</h2><p>${prose(x.abstract)}</p>`:"<h2>报告题目</h2><p>待定。</p>"}
     ${(x.focus||[]).map(item=>`<section class="talk-focus"><h3><span>${esc(item.section)}</span>${esc(item.title)}</h3><p>${prose(item.text)}</p>${equations(item.equations)}</section>`).join("")}
     ${p?`<h2>会前阅读</h2>${x.reading?`<p>${esc(x.reading)}</p>`:""}<p>${link("topic",p.id,p.title+" · 研读计划")}</p>`:""}
@@ -206,6 +238,7 @@ function route(moveFocus=false){
   let id; try{id=decodeURIComponent(raw)}catch{id=""}
   let html,active=page;
   if(page==="home")html=home();
+  if(page==="atlas")html=atlasPage(id);
   if(page==="programme")html=programmePage();
   if(page==="topic"){const p=programme.find(x=>x.id===id);if(p)html=topic(p,plate);active="programme"}
   if(page==="meetings")html=meetingsPage(id);
@@ -221,6 +254,10 @@ function route(moveFocus=false){
     target.focus({preventScroll:true});
     target.scrollIntoView({block:"start"});
     main.querySelector('.contents a[href="'+href(page,id)+"/"+anchor+'"]')?.setAttribute("aria-current","location");
+  } else if(page==="atlas" && moveFocus && id) {
+    const selected = main.querySelector(".gallery [aria-current]");
+    selected?.focus({preventScroll:true});
+    selected?.scrollIntoView({block:"nearest"});
   } else if(moveFocus){main.focus({preventScroll:true});window.scrollTo(0,0)}
 }
 main.addEventListener("click",event=>{
@@ -287,9 +324,30 @@ main.addEventListener("input",event=>{
   if (event.target.matches(".ellipse-control input")) updateEllipse(event.target);
 });
 
+const menu = document.querySelector(".menu-toggle");
+function setMenu(open) {
+  menu.setAttribute("aria-expanded", String(open));
+  menu.setAttribute("aria-label", open ? "关闭导航" : "打开导航");
+}
+menu.addEventListener("click", () => setMenu(menu.getAttribute("aria-expanded") !== "true"));
+document.addEventListener("click", event => {
+  if (!menu.contains(event.target)) setMenu(false);
+});
+document.addEventListener("focusin", event => {
+  if (!event.target.closest("header")) setMenu(false);
+});
+document.addEventListener("keydown", event => {
+  if (event.key==="Escape" && menu.getAttribute("aria-expanded")==="true") {
+    setMenu(false);
+    menu.focus();
+  }
+});
+matchMedia("(max-width: 60rem)").addEventListener("change", () => setMenu(false));
+
 let transition;
 let shownPath=location.hash.split("/").slice(0,2).join("/");
 window.addEventListener("hashchange",()=>{
+  setMenu(false);
   const hash=location.hash;
   const path=hash.split("/").slice(0,2).join("/");
   const changePage=path!==shownPath;
