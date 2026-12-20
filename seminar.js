@@ -16,6 +16,10 @@ function prose(text) {
   return html + esc(text.slice(end));
 }
 const formulaGroups = {
+  cover: [String.raw`\pi_1(R,p_0)\cong\Gamma`,String.raw`\widetilde R/\Gamma\cong R`],
+  translations: [String.raw`T_b(K_T)\cap K_T\ne\varnothing\iff |b|\le T`],
+  limits: [String.raw`L(\Gamma)=\partial H`, String.raw`\partial H=\mathbb R\cup\{\infty\}`],
+  lastPair: [String.raw`\gamma\alpha_g=\beta_g\alpha_g\beta_g^{-1}`,String.raw`\beta_g(z)=\lambda z,\quad\alpha_g(1)=1`],
   beltrami: [String.raw`\mu_f=\frac{F_{\bar z}}{F_z}`, String.raw`K(z)=\frac{1+|\mu_f(z)|}{1-|\mu_f(z)|}`],
   metric: [String.raw`\mathrm{d}s^2=\lambda\,\bigl|\mathrm{d}z+\mu\,\mathrm{d}\bar z\bigr|^2`, String.raw`w_{\bar z}=\mu\,w_z`]
 };
@@ -111,7 +115,7 @@ function home() {
       <p>从拟共形映射与共形度量出发，<br>研究标记曲面的复结构与双曲几何。</p>
       <div class="mast-actions">
         <a class="primary" href="#programme">研读计划 ${arrow}</a>
-        ${handout ? `<a class="handout-link" href="${resourceURL(handout.url)}">${handout.meetingId==="2026-12-09"?"第一讲讲义":"最新讲义"} <span>PDF</span>${arrow}</a>` : ""}
+        ${handout ? `<a class="handout-link" href="${resourceURL(handout.url)}">${esc(handout.shortTitle || "最新讲义")} <span>PDF</span>${arrow}</a>` : ""}
       </div>
     </div>
     <figure class="disk">
@@ -161,7 +165,7 @@ function folio(page,description) {
 function programmePage() {
   return head("Reading programme","寒假前的研读计划")+
     `${programme.map(volumeIndex).join("")}
-    <section class="reading-bridge"><div class="prose"><h2>两本书在哪里接上？</h2><p>第一章从标记映射拉回一个共形结构。到了 §B.4，固定一张亏格至少为二的闭可定向参考曲面，在每个共形类中取曲率为 ${math("-1")} 的度量，再测量裤分解中的闭测地线。标记告诉我们，在两张曲面上应当比较哪两条闭测地线。</p></div>
+    <section class="reading-bridge"><div class="prose"><h2>两本书在哪里接上？</h2><p>第一章从标记映射拉回一个共形结构。第二章把同一组标记闭路看成覆盖变换，用它们的矩阵系数定义 Fricke 坐标。到了 §B.4，固定一张亏格至少为二的闭可定向参考曲面，在每个共形类中取曲率为 ${math("-1")} 的度量，再测量裤分解中的闭测地线。标记告诉我们，在两张曲面上应当比较哪两条闭测地线。</p></div>
     ${folio(506,"克莱因讲义中两幅带割线的曲面图")}</section>`;
 }
 const compactReader=matchMedia("(max-width:45rem)");
@@ -170,7 +174,7 @@ compactReader.addEventListener("change",()=>{
   if(contents)contents.open=!compactReader.matches;
 });
 function topic(p, selectedPlate) {
-  const other=programme.find(item=>item.id!==p.id);
+  const others=programme.filter(item=>item.id!==p.id);
   const sections=p.blocks.map((b,i)=>({title:b.title,anchor:b.anchor || "part-"+(i+1)}));
   const index=[...sections,{title:"教材图版",anchor:"figures"},{title:"对应场次",anchor:"sessions"}];
   const contents=index.map(item=>`<li><a href="${href("topic",p.id)}/${item.anchor}">${esc(item.title)}</a></li>`).join("");
@@ -183,7 +187,7 @@ function topic(p, selectedPlate) {
     <article><div class="question"><span>研读问题</span><p>${prose(p.question)}</p></div>${blocks}
     <section class="reading-section"><h2 id="figures" tabindex="-1">教材图版</h2>${atlas(p.plates,p.plates.includes(selectedPlate)?selectedPlate:p.plates[0])}</section>
     <section class="reading-section"><h2 id="sessions" tabindex="-1">对应场次</h2>${meetings.some(x=>x.programmeId===p.id)?meetingList(meetings.filter(x=>x.programmeId===p.id)):"<p>日期和主讲人待定。</p>"}
-    <p class="related">${other?link("topic",other.id,other.title):""} ${link("library",null,"查阅书目")}</p></section></article></div>`;
+    <p class="related">${others.map(other=>link("topic",other.id,other.title)).join(" ")} ${link("library",null,"查阅书目")}</p></section></article></div>`;
 
 }
 function meetingList(items) {
@@ -217,7 +221,7 @@ function meeting(x) {
   const label = heading.length>1 ? heading.shift() : "Seminar meeting";
   const pdf = files.find(file=>file.sections?.length && resourceURL(file.url));
   return `<a class="back" href="${ended(x)?"#meetings/archive":"#meetings"}">返回场次</a>`+head(label,heading.join(" · "))+
-    `<div class="session-layout"><div class="session-copy"><dl class="facts"><dt>日期</dt><dd>${esc(when(x,true))}</dd>
+    `<div class="session-layout"><div class="session-copy"><dl class="facts"><dt>日期</dt><dd>${x.date && !x.start && !ended(x) ? esc(dayFormat.format(timeOf(x)))+'</dd><dt>时间</dt><dd>待定' : esc(when(x,true))}</dd>
     ${x.location?`<dt>地点</dt><dd>${esc(x.location)}</dd>`:""}${speakerIds(x).length?`<dt>${x.provisional?"拟定主讲":"主讲"}</dt><dd>${esc(speakerIds(x).map(person).filter(Boolean).join("、"))}</dd>`:""}</dl>
     ${pdf?`<a class="mobile-pdf" href="${resourceURL(pdf.url)}">打开讲义 PDF ${arrow}</a>`:""}
     <section class="prose">${x.abstract?`<h2>报告摘要</h2><p>${prose(x.abstract)}</p>`:"<h2>报告题目</h2><p>待定。</p>"}
