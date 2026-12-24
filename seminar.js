@@ -38,8 +38,11 @@ function resourceURL(value) {
   if (/^files\/[\w./%-]+$/u.test(value) && !value.includes("..")) return esc(value);
   return "";
 }
-function head(en, zh, desc="") {
-  return `<div class="pagehead"><span lang="en" class="kicker">${esc(en)}</span><h1>${esc(zh)}</h1>${desc ? "<p>"+esc(desc)+"</p>" : ""}</div>`;
+function head(en, zh, desc="", book=null) {
+  return `<div class="pagehead"><span lang="en" class="kicker">${esc(en)}</span><h1>${esc(zh)}</h1>${book ? credit(book) : desc ? "<p>"+esc(desc)+"</p>" : ""}</div>`;
+}
+function credit(p) {
+  return `<p class="book-credit"><span class="part">${esc(p.authors)} · ${esc(p.range)}</span><cite lang="en">${esc(p.book)}</cite></p>`;
 }
 function sign(id) {
   return `<svg class="sign" viewBox="0 0 32 32" aria-hidden="true"><use href="#sign-${id}"/></svg>`;
@@ -52,7 +55,7 @@ function volumeIndex(p) {
     </a></li>`).join("");
   return `<section class="volume">
     <div class="volume-head">${sign(p.sign)}<p class="volume-author">${esc(p.authors)} <span>·</span> ${esc(p.range)}</p>
-    <h2><a href="${href("topic",p.id)}">${esc(p.title)} ${arrow}</a></h2><p>${esc(p.short)}</p></div>
+    <h2><a href="${href("topic",p.id)}"><span>${esc(p.title)}</span>${arrow}</a></h2><p>${esc(p.short)}</p></div>
     <ol class="index-rows">${rows}</ol></section>`;
 }
 // Keep short figure numbers and page ranges together when Chinese text wraps.
@@ -208,7 +211,7 @@ function topic(p, selectedPlate) {
     <h2 id="${sections[i].anchor}" tabindex="-1">${esc(b.title)}</h2><p class="reference">${referenceText(b.ref)}</p>
     ${readingLinks(p,sections[i].anchor,b.figure)}
     <dl>${[["会前准备",b.prepare],["黑板讨论",b.discuss],["本段目标",b.stop]].map(([name,value])=>`<dt>${name}</dt><dd>${prose(value)}${name==="黑板讨论"?equations(b.equations):""}</dd>`).join("")}</dl></section>`).join("");
-  return toolsBar("#programme","研读计划")+head(p.english,p.title,p.authors+" · "+p.book+" · "+p.range)+
+  return toolsBar("#programme","研读计划")+head(p.english,p.title,"",p)+
     `<div class="reader"><aside><details class="contents" ${compactReader.matches?"":"open"}><summary>${icon("list")}本页目录<span class="reading-now"></span></summary><nav aria-label="本页目录"><ol>${contents}</ol></nav></details></aside>
     <article><div class="question"><span>研读问题</span><p>${prose(p.question)}</p></div>${blocks}
     <section class="reading-section"><h2 id="figures" tabindex="-1">教材图版</h2>${atlas(p.plates,p.plates.includes(selectedPlate)?selectedPlate:p.plates[0])}</section>
@@ -243,11 +246,17 @@ function downloadLink(file) {
   const url=resourceURL(file.url);
   return url.startsWith("files/")?`<a class="icon-btn save" href="${url}" download aria-label="下载${esc(file.shortTitle||file.kind)}" title="下载到本地">${icon("download")}</a>`:"";
 }
+function fileTitle(file) {
+  // Bind English noun phrases when a title fits on two lines.
+  const cut=file.title.indexOf(" to ");
+  if (cut<0 || !file.title.startsWith("From ")) return prose(file.title);
+  return `<span class="title-phrase">${prose(file.title.slice(0,cut))}</span> <span class="title-phrase">${prose(file.title.slice(cut+1))}</span>`;
+}
 function fileList(files) {
   return [...files].reverse().map(f=>{
     const x=meetings.find(m=>m.id===f.meetingId),url=resourceURL(f.url);
     return `<article class="file-row">${icon("file")}<div>
-      <span class="source">${esc(f.kind)}</span><h3>${url?`<a href="${url}">${prose(f.title)} ${icon("open")}</a>`:prose(f.title)}</h3>
+      <span class="source">${esc(f.kind)}</span><h3>${url?`<a href="${url}">${fileTitle(f)} ${icon("open")}</a>`:prose(f.title)}</h3>
       ${x?`<a class="source-link" href="${href("meeting",x.id)}">${esc(x.title)} ${arrow}</a>`:""}</div>${downloadLink(f)}</article>`;
   }).join("");
 }
@@ -258,15 +267,20 @@ function focusLinks(p,item) {
   if(!block?.anchor) return "";
   return `<div class="connections"><a href="#topic/${p.id}/${block.anchor}">${icon("book")}研读 ${esc(block.locator)}</a>${block.figure?`<a href="#atlas/${block.figure}">${icon("figure")}${esc(plates[block.figure].label)}</a>`:""}</div>`;
 }
+function sectionCaption(section) {
+  const [label,...parts]=section.title.split("　");
+  const extra=section.emphasis && section.emphasis!=="主讲" ? `<span class="extra"> · ${esc(section.emphasis)}</span>` : "";
+  return parts.length?`<span>${section.emphasis==="主讲"?'<span class="sr-only">主讲</span>':""}<b>${esc(label)}</b><span class="section-title">${esc(parts.join(" "))}${extra}</span></span>`:`<span>${esc(section.title)}</span>`;
+}
 function meeting(x) {
   const p=programme.find(p=>p.id===x.programmeId);
   const files=materials.filter(f=>f.meetingId===x.id);
   const handouts = files.map(file=>{
     const url=resourceURL(file.url);
     const contents=url && file.sections?.length ? `<details class="page-index" ${compactFiles.matches?"":"open"}><summary>${icon("list")}按章节阅读</summary><nav aria-label="讲义分节页码"><ol class="handout-index">${file.sections.map(section=>
-      `<li><a href="${url}#page=${Number(section.page)}"><span>${section.emphasis?`<small class="section-role">${esc(section.emphasis)}</small>`:""}${esc(section.title)}</span><span class="folio">第 ${esc(section.range)} 页</span></a></li>`
+      `<li><a href="${url}#page=${Number(section.page)}">${sectionCaption(section)}<span class="folio">第 ${esc(section.range)} 页</span></a></li>`
     ).join("")}</ol></nav></details>` : "";
-    return `<article class="handout"><p class="source">${icon("file")}${esc(file.kind||"资料")}</p><h3>${prose(file.title)}</h3>
+    return `<article class="handout"><p class="source">${icon("file")}${esc(file.kind||"资料")}</p><h3 lang="en">${fileTitle(file)}</h3>
       ${url?`<div class="file-actions"><a class="read-file" href="${url}">打开${contents?"讲义 PDF":"资料"} ${icon("open")}</a>${downloadLink(file)}</div>`:""}${contents}</article>`;
   }).join("");
   const heading = x.title.split(" · ");
@@ -280,7 +294,7 @@ function meeting(x) {
     <div class="session-copy">
     <section class="prose">${x.abstract?`<h2>报告摘要</h2><p>${prose(x.abstract)}</p>`:`<h2>报告题目待定</h2><a class="source-link" href="#programme">查看研读计划 ${arrow}</a>`}
     ${(x.focus||[]).map(item=>`<section class="talk-focus"><h3><span>${esc(item.section)}</span>${esc(item.title)}</h3><p>${prose(item.text)}</p>${equations(item.equations)}${focusLinks(p,item)}</section>`).join("")}
-    ${p?`<h2>会前阅读</h2>${x.reading?`<p>${esc(x.reading)}</p>`:""}<p>${link("topic",p.id,p.title+" · 研读计划")}</p>`:""}
+    ${p?`<h2>会前阅读</h2>${x.reading?`<p>${esc(x.reading)}</p>`:""}<p>${link("topic",p.id,"进入"+p.range+"研读")}</p>`:""}
     ${x.questions?.length?"<h2>遗留问题</h2><ul>"+x.questions.map(q=>"<li>"+esc(q)+"</li>").join("")+"</ul>":""}</section></div>
     </div>`;
 }
@@ -293,16 +307,29 @@ function library(tab) {
       {title:"Introduction to Moduli Spaces of Riemann Surfaces",author:"Bram Petri",year:"2026",role:"对读参考",
        range:"§9.2 · 命题 9.2.2 · 书页 66",note:"对照三条边长确定裤子的证明。Lectures 4–5 可查标记，Lectures 10–11 可查长度与扭转。"}
     ];
-    body='<div class="bibliography">'+readings.map(b=>`<article class="bib-record"><div><p class="bib-author">${esc(b.author)} · ${esc(b.year)}</p>
-      <h2 lang="en"><cite>${esc(b.title)}</cite></h2></div><div><span class="kicker">${b.role}</span><strong>${esc(b.range)}</strong><p>${esc(b.note)}</p>
-      ${b.to?link("topic",b.to,"进入研读目录"):""}</div></article>`).join("")+'</div>';
+    const groups=new Map();
+    for(const b of readings) {
+      const key=[b.title,b.author,b.year].join("|");
+      if(!groups.has(key)) groups.set(key,[]);
+      groups.get(key).push(b);
+    }
+    body='<div class="bibliography">'+[...groups.values()].map(group=>{
+      const first=group[0];
+      return `<article class="bib-record"><div><p class="bib-author">${esc(first.author)}<span class="publication-year"> (${esc(first.year)})</span></p>
+        <h2 lang="en"><cite>${esc(first.title)}</cite></h2></div><div><span class="kicker">${esc(first.role)}</span>
+        ${group.map(b=>`<div class="bib-section"><strong>${esc(b.range)}</strong><p>${esc(b.note)}</p>
+        ${b.to?link("topic",b.to,"进入"+programme.find(p=>p.id===b.to).range+"研读"):""}</div>`).join("")}</div></article>`;
+    }).join("")+'</div>';
   }
   if(key==="materials")body=materials.length?fileList(materials):'<section class="empty"><h2>讲义与板书待收录</h2><p>每份资料按标题、类型和所属场次编目，可从这里或相应的场次页打开。</p></section>';
   if(key==="people")body=(people.length?('<table class="roster"><caption>讨论班成员</caption><thead><tr><th scope="col">姓名</th><th scope="col">主讲安排</th></tr></thead><tbody>'+
     people.map(member=>{
       const talks=meetings.filter(m=>speakerIds(m).includes(member.id));
-      const assignments=talks.map(m=>link("meeting",m.id,m.title)+(m.provisional?"（拟定）":"")).join("、");
-      return `<tr><th scope="row">${esc(member.name)}</th><td>${assignments||"—"}</td></tr>`;
+      const assignments=talks.map(m=>{
+        const [number,...title]=m.title.split(" · ");
+        return `<a href="${href("meeting",m.id)}">${title.length?`<span>${esc(number)}</span>${esc(title.join(" · "))}`:esc(m.title)}${m.provisional?"（拟定）":""}</a>`;
+      }).join("");
+      return `<tr><th scope="row">${esc(member.name)}</th><td>${assignments?`<div class="assignments">${assignments}</div>`:"—"}</td></tr>`;
     }).join("")+"</tbody></table>"):'<section class="empty"><h2>成员名录待公布</h2><p>组织者与主讲人确定后在此列出。主讲人的条目会关联到相应场次。</p></section>')+(contact && resourceURL(contact.url)?`<p><a href="${resourceURL(contact.url)}">${esc(contact.label)}</a></p>`:"");
   return head("Library & people","资料与成员")+ `<div class="tabs">${tabLink("library","参考书目",key==="books")}${tabLink("library/materials","讲义与板书",key==="materials")}${tabLink("library/people","成员与联系",key==="people")}</div><div class="tab-panel">`+body+'</div>';
 }
