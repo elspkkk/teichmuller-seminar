@@ -121,21 +121,21 @@ window.seminar = {
     meetingId: "2026-12-09", shortTitle: "第一讲讲义", title: "Teichmüller Space of Genus $g$", kind: "英文讲义 · PDF · 9 页",
     url: "files/RiemannSurfaces-Seminar-2026-12-09-en.pdf",
     sections: [
-      {page: 6, range: "6–7", title: "§1.4　拟共形映射与 Beltrami 系数", emphasis: "主讲"},
-      {page: 8, range: "8–9", title: "§1.5　等温坐标与度量重构", emphasis: "主讲"},
-      {page: 3, range: "3–5", title: "§1.2　环面分类与标记", emphasis: "主要例子"},
-      {page: 5, range: "5", title: "§1.3　一般亏格的标记", emphasis: "过渡"},
-      {page: 1, range: "1–2", title: "§1.1　椭圆积分与周期", emphasis: "预备"}
+      {anchor:"part-3", page: 6, range: "6–7", title: "§1.4　拟共形映射与 Beltrami 系数", emphasis: "主讲"},
+      {anchor:"part-4", page: 8, range: "8–9", title: "§1.5　等温坐标与度量重构", emphasis: "主讲"},
+      {anchor:"part-2", page: 3, range: "3–5", title: "§1.2　环面分类与标记", emphasis: "主要例子"},
+      {anchor:"part-5", page: 5, range: "5", title: "§1.3　一般亏格的标记", emphasis: "过渡"},
+      {anchor:"part-1", page: 1, range: "1–2", title: "§1.1　椭圆积分与周期", emphasis: "预备"}
     ]
   }, {
     meetingId: "session-2", shortTitle: "第二场讲义", title: "From Universal Coverings to Fricke Space", kind: "英文讲义 · PDF · 9 页",
     url: "files/RiemannSurfaces-Seminar-Fricke-en.pdf",
     sections: [
-      {page: 1, range: "1–3", title: "§2.2　路径类、提升与覆盖变换", emphasis: "主讲"},
-      {page: 4, range: "4–5", title: "§2.4　例外型曲面与基本域", emphasis: "主讲"},
-      {page: 6, range: "6–7", title: "§2.4　离散性与不动点", emphasis: "主讲"},
-      {page: 8, range: "8–9", title: "§2.5　正规化与 Fricke 坐标", emphasis: "主讲"},
-      {page: 3, range: "3", title: "§2.3　Möbius 变换的分类", emphasis: "略讲"}
+      {anchor:"cover", page: 1, range: "1–3", title: "§2.2　路径类、提升与覆盖变换", emphasis: "主讲"},
+      {anchor:"models", page: 4, range: "4–5", title: "§2.4　例外型曲面与基本域", emphasis: "主讲"},
+      {anchor:"discrete", page: 6, range: "6–7", title: "§2.4　离散性与不动点", emphasis: "主讲"},
+      {anchor:"coordinates", page: 8, range: "8–9", title: "§2.5　正规化与 Fricke 坐标", emphasis: "主讲"},
+      {anchor:"types", page: 3, range: "3", title: "§2.3　Möbius 变换的分类", emphasis: "略讲"}
     ]
   }],
   people: [

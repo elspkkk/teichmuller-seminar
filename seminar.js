@@ -65,7 +65,7 @@ function plateBody(id) {
   const diagram=id==="ellipse" ? ellipsePlot(.35)+ellipseControl(.35) : `<img src="${figureURL(id)}" width="600" height="360" alt="${esc(p.alt)}">`;
   return `<div class="plate-art">${diagram}</div>
     <figcaption><div><strong>${esc(p.title)}</strong><span class="plate-source">${referenceText(p.source)} <span class="citation-unit">· 重绘</span></span></div>
-    <button class="enlarge" type="button" data-enlarge="${id}" aria-label="放大图版：${esc(p.title)}">放大图版</button></figcaption>`;
+    <button class="enlarge" type="button" data-enlarge="${id}" aria-label="放大图版：${esc(p.title)}">${icon("expand")}<span>放大图版</span></button></figcaption>`;
 }
 function atlas(keys, first=keys[0]) {
   return `<div class="atlas"><figure>${plateBody(first)}</figure>
@@ -86,36 +86,45 @@ const dated = () => [...meetings].filter(x=>Number.isFinite(timeOf(x))).sort((a,
 const person = id => people.find(x=>x.id===id)?.name;
 const upcoming = () => [...dated().filter(x=>!ended(x)), ...meetings.filter(x=>!x.start && !x.date)];
 const speakerIds = x => x.speakerIds ?? (x.speakerId ? [x.speakerId] : []);
-function byline(x) {
-  const names=speakerIds(x).map(person).filter(Boolean);
-  if (!names.length) return "";
-  const role=names.length>1?"共同主讲":"主讲";
-  return (x.provisional?"拟由":"由")+names.join("、")+role;
-}
 const arrow = '<svg class="arrow" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>';
 
+const strokes={
+  book:"M12 6c-3-2-6-2-10-1v14c4-1 7-1 10 1 3-2 6-2 10-1V5c-4-1-7-1-10 1v14",
+  file:"M6 2.5h8l5 5V21H5V2.5h1M14 3v5h5M8.5 12h7m-7 4h5",
+  download:"M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4",
+  back:"M20 12H4l6.5-6.5M4 12l6.5 6.5",
+  open:"M6 18 18 6M7 6h11v11",
+  expand:"M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6",
+  link:"M10 14l4-4M9 8l3-3a5 5 0 0 1 7 7l-3 3m-1 1-3 3a5 5 0 0 1-7-7l3-3",
+  check:"M4 12l5 5L20 6",
+  calendar:"M4 5h16v16H4zM4 10h16M8 3v4m8-4v4",
+  person:"M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0M4 21a8 7 0 0 1 16 0",
+  list:"M8 6h13M8 12h13M8 18h13M3 6h1m-1 6h1m-1 6h1",
+  close:"M5 5l14 14M5 19 19 5",
+  figure:"M3 4h18v16H3zM3 16l6-6 6 6 3-3 3 3M16 8h.1"
+};
+function icon(name) {
+  return `<svg class="ui" viewBox="0 0 24 24" aria-hidden="true"><path d="${strokes[name]}"/></svg>`;
+}
+function toolsBar(url,title){
+  return `<div class="tools"><a class="back" href="${url}">${icon("back")}${esc(title)}</a>
+    <button class="copy" type="button" aria-live="polite">${icon("link")}复制链接</button></div>`;
+}
+const handoutFor=id=>materials.find(f=>f.meetingId===id && f.sections?.length && resourceURL(f.url));
+const orderedMeetings=()=>[...dated().filter(x=>!ended(x)),...dated().filter(ended).reverse(),...meetings.filter(x=>!x.start&&!x.date)];
+const speakersOf=x=>speakerIds(x).map(person).filter(Boolean).join("、");
+
 function home() {
-  const future = upcoming();
-  const recent = [...future.slice(0,1), ...dated().filter(ended).reverse(), ...future.slice(1)].slice(0,2);
-  const handout = [...materials].reverse().find(file => resourceURL(file.url) && file.sections?.length);
-  const rows = recent.map(item => {
-    const date = item.date || item.start;
-    const label = date ? new Intl.DateTimeFormat("zh-CN", {
-      timeZone:"Asia/Shanghai", year:"numeric", month:"long", day:"numeric"
-    }).format(timeOf(item)) : "日期待定";
-    const speakers = speakerIds(item).map(person).filter(Boolean).join("、");
-    return `<a class="meeting-row" href="${href("meeting",item.id)}">
-      <span class="meeting-date">${esc(label)}</span>
-      <span class="meeting-title">${esc(item.title)}</span>
-      <span class="meeting-names">${speakers ? esc(speakers) + (item.provisional ? "（拟定）" : "") : "主讲待定"}</span>${arrow}</a>`;
-  }).join("");
+  const recent=orderedMeetings().slice(0,2);
+  const handout=[...materials].reverse().find(f=>resourceURL(f.url)&&f.sections?.length);
+  const rows=meetingList(recent);
   return `<section class="masthead">
     <div class="mast-copy">
       <h1><span lang="en">Teichmüller</span> <span>空间讨论班</span></h1>
       <p>从拟共形映射与共形度量出发，<br>研究标记曲面的复结构与双曲几何。</p>
       <div class="mast-actions">
         <a class="primary" href="#programme">研读计划 ${arrow}</a>
-        ${handout ? `<a class="handout-link" href="${resourceURL(handout.url)}">${esc(handout.shortTitle || "最新讲义")} <span>PDF</span>${arrow}</a>` : ""}
+        ${handout ? `<a class="handout-link" href="${resourceURL(handout.url)}">${icon("file")}${esc(handout.shortTitle || "最新讲义")} <span>PDF</span>${icon("open")}</a>` : ""}
       </div>
     </div>
     <figure class="disk">
@@ -138,17 +147,23 @@ function home() {
   </section>`;
 }
 
+function figureReading(key) {
+  const related=programme.flatMap(p=>p.blocks.filter(b=>b.figure===key).map(b=>
+    `<a href="#topic/${p.id}/${b.anchor||"part-"+(p.blocks.indexOf(b)+1)}">${icon("book")}${esc(b.locator)} · ${esc(b.title)}</a>`));
+  return `<nav class="connections" aria-label="图版对应研读">${related.join("")}</nav>`;
+}
 function atlasPage(id) {
   const keys = Object.keys(plates);
   const selected = keys.includes(id) ? id : keys[0];
   const options = keys.map(key =>
-    `<a href="#atlas/${key}" ${selected===key?'aria-current="page"':""}>${esc(plates[key].label)}${arrow}</a>`
+    `<a href="#atlas/${key}" ${selected===key?'aria-current="page"':""}><span class="plate-sign">${sign(({ellipse:"ellipse",domain:"domain",fricke:"fricke",twist:"collar",basis:"basis",seams:"seams"})[key])}</span>${esc(plates[key].label)}${arrow}</a>`
   ).join("");
   return head("Illustrations","教材图版")+
     `<div class="gallery">
       <nav aria-label="选择教材图版">${options}</nav>
       <div class="atlas"><figure>${plateBody(selected)}</figure>
         <p class="plate-note">${prose(plates[selected].note)}</p>
+        ${figureReading(selected)}
         ${selected==="domain" ? `<p class="disk-note"><a href="#home">首页的圆盘</a>用 Cayley 变换把上半平面映入单位圆盘。图中的一对相邻半域拼成一个模群基本域。拖动时，图形的欧氏大小随位置改变，双曲距离保持不变。</p>` : ""}
       </div>
     </div>`;
@@ -164,6 +179,7 @@ function folio(page,description) {
 }
 function programmePage() {
   return head("Reading programme","寒假前的研读计划")+
+    `<nav class="chapter-nav" aria-label="直接进入研读主题">${programme.map(p=>`<a href="#topic/${p.id}">${sign(p.sign)}${esc(p.range)} ${arrow}</a>`).join("")}</nav>`+
     `${programme.map(volumeIndex).join("")}
     <section class="reading-bridge"><div class="prose"><h2>两本书在哪里接上？</h2><p>第一章从标记映射拉回一个共形结构。第二章把同一组标记闭路看成覆盖变换，用它们的矩阵系数定义 Fricke 坐标。到了 §B.4，固定一张亏格至少为二的闭可定向参考曲面，在每个共形类中取曲率为 ${math("-1")} 的度量，再测量裤分解中的闭测地线。标记告诉我们，在两张曲面上应当比较哪两条闭测地线。</p></div>
     ${folio(506,"克莱因讲义中两幅带割线的曲面图")}</section>`;
@@ -173,17 +189,27 @@ compactReader.addEventListener("change",()=>{
   const contents=main.querySelector(".contents");
   if(contents)contents.open=!compactReader.matches;
 });
+function readingLinks(p,anchor,figure) {
+  const links=[];
+  for (const f of materials) {
+    if (!meetings.some(x=>x.id===f.meetingId&&x.programmeId===p.id) || !resourceURL(f.url)) continue;
+    const page=f.sections?.find(s=>s.anchor===anchor);
+    if (page) links.push(`<a href="${resourceURL(f.url)}#page=${Number(page.page)}">${icon("file")}讲义第 ${esc(page.range)} 页</a>`);
+  }
+  if(figure) links.push(`<a href="#atlas/${figure}">${icon("figure")}${esc(plates[figure].label)}</a>`);
+  return links.length?`<div class="connections">${links.join("")}</div>`:"";
+}
 function topic(p, selectedPlate) {
   const others=programme.filter(item=>item.id!==p.id);
   const sections=p.blocks.map((b,i)=>({title:b.title,anchor:b.anchor || "part-"+(i+1)}));
   const index=[...sections,{title:"教材图版",anchor:"figures"},{title:"对应场次",anchor:"sessions"}];
   const contents=index.map(item=>`<li><a href="${href("topic",p.id)}/${item.anchor}">${esc(item.title)}</a></li>`).join("");
   const blocks=p.blocks.map((b,i)=>`<section class="reading-section">
-    <h2 id="${sections[i].anchor}" tabindex="-1">${esc(b.title)}</h2><p class="reference">${referenceText(b.ref)}${b.figure && p.plates.includes(b.figure)?
-      ` <a class="figure-ref" href="${href("topic",p.id)}/figures/${b.figure}">图版 · ${esc(plates[b.figure].label)}</a>`:""}</p>
+    <h2 id="${sections[i].anchor}" tabindex="-1">${esc(b.title)}</h2><p class="reference">${referenceText(b.ref)}</p>
+    ${readingLinks(p,sections[i].anchor,b.figure)}
     <dl>${[["会前准备",b.prepare],["黑板讨论",b.discuss],["本段目标",b.stop]].map(([name,value])=>`<dt>${name}</dt><dd>${prose(value)}${name==="黑板讨论"?equations(b.equations):""}</dd>`).join("")}</dl></section>`).join("");
-  return `<a class="back" href="#programme">研读计划</a>`+head(p.english,p.title,p.authors+" · "+p.book+" · "+p.range)+
-    `<div class="reader"><aside><details class="contents" ${compactReader.matches?"":"open"}><summary>本页目录</summary><nav aria-label="本页目录"><ol>${contents}</ol></nav></details></aside>
+  return toolsBar("#programme","研读计划")+head(p.english,p.title,p.authors+" · "+p.book+" · "+p.range)+
+    `<div class="reader"><aside><details class="contents" ${compactReader.matches?"":"open"}><summary>${icon("list")}本页目录<span class="reading-now"></span></summary><nav aria-label="本页目录"><ol>${contents}</ol></nav></details></aside>
     <article><div class="question"><span>研读问题</span><p>${prose(p.question)}</p></div>${blocks}
     <section class="reading-section"><h2 id="figures" tabindex="-1">教材图版</h2>${atlas(p.plates,p.plates.includes(selectedPlate)?selectedPlate:p.plates[0])}</section>
     <section class="reading-section"><h2 id="sessions" tabindex="-1">对应场次</h2>${meetings.some(x=>x.programmeId===p.id)?meetingList(meetings.filter(x=>x.programmeId===p.id)):"<p>日期和主讲人待定。</p>"}
@@ -191,44 +217,72 @@ function topic(p, selectedPlate) {
 
 }
 function meetingList(items) {
-  return items.map(x=>`<article class="entry"><h3>${link("meeting",x.id,x.title)}</h3><p>${esc(when(x))}${[x.location,byline(x)].filter(Boolean).map(value=>" · "+esc(value)).join("")}</p></article>`).join("");
+  return items.map(x=>{
+    const pdf=handoutFor(x.id), url=href("meeting",x.id);
+    const date=Number.isFinite(timeOf(x))?dayFormat.format(timeOf(x)).replace("星期"," · 周"):"日期待定";
+    const speakers=speakersOf(x);
+    const [number,...title]=x.title.split(" · ");
+    return `<article class="entry schedule">
+      <a class="meeting-row" href="${url}"><span class="meeting-date">${title.length?`<span class="meeting-number">${esc(number)}</span>`:""}${esc(date)}</span>
+      <span class="meeting-title">${title.length?`<span class="title-number">${esc(number)} · </span>${esc(title.join(" · "))}`:esc(x.title)}</span>
+      <span class="meeting-names">${esc(speakers||"主讲待定")}${x.provisional?"（拟定）":""}</span>${arrow}</a>
+      ${pdf?`<a class="pdf-short" aria-label="${esc(pdf.shortTitle)} PDF" href="${resourceURL(pdf.url)}">${icon("file")} PDF</a>`:""}</article>`;
+  }).join("");
 }
 function meetingsPage(tab) {
-  const archived=tab==="archive";
-  const list=archived ? dated().filter(ended).reverse() : upcoming();
+  const key=["archive","upcoming"].includes(tab)?tab:"all";
+  const list=key==="archive"?dated().filter(ended).reverse():key==="upcoming"?upcoming():orderedMeetings();
   return head("Meetings","场次")+
-    `<div class="tabs">${tabLink("meetings","近期场次",!archived)}${tabLink("meetings/archive","往期归档",archived)}</div>`+
-    '<div class="tab-panel">'+(list.length?meetingList(list):`<section class="empty"><h2>${archived?"暂无往期场次":(meetings.length?"下一场日期待定":"首场日期待定")}</h2><p>${archived?"首次讨论结束后，可在这里查阅场次记录。":"可从第一章的无穷小椭圆与等温坐标接续研读。"}</p>${link("topic",programme[0].id,"查看第一章的研读范围")}</section>`)+'</div>';
+    `<div class="tabs">${tabLink("meetings","全部场次",key==="all")}${tabLink("meetings/upcoming","近期安排",key==="upcoming")}${tabLink("meetings/archive","往期归档",key==="archive")}</div>`+
+    `<div class="tab-panel">${meetingList(list)||`<section class="empty"><h2>${key==="archive"?"暂无往期场次":"下一场日期待定"}</h2><a href="#programme">查看研读计划</a></section>`}</div>`;
 }
 function tabLink(path,title,active) {
   return `<a href="#${path}"${active?' aria-current="page"':''}>${title}${active?'<span class="current-line"></span>':""}</a>`;
 }
+function downloadLink(file) {
+  const url=resourceURL(file.url);
+  return url.startsWith("files/")?`<a class="icon-btn save" href="${url}" download aria-label="下载${esc(file.shortTitle||file.kind)}" title="下载到本地">${icon("download")}</a>`:"";
+}
 function fileList(files) {
-  return files.map(x=>`<article class="entry"><span class="source">${esc(x.kind||"资料")}</span><h3>${resourceURL(x.url)?`<a href="${resourceURL(x.url)}">${prose(x.title)}</a>`:prose(x.title)}</h3>${meetings.some(m=>m.id===x.meetingId)?"<p>"+link("meeting",x.meetingId,"所属场次")+"</p>":""}</article>`).join("");
+  return [...files].reverse().map(f=>{
+    const x=meetings.find(m=>m.id===f.meetingId),url=resourceURL(f.url);
+    return `<article class="file-row">${icon("file")}<div>
+      <span class="source">${esc(f.kind)}</span><h3>${url?`<a href="${url}">${prose(f.title)} ${icon("open")}</a>`:prose(f.title)}</h3>
+      ${x?`<a class="source-link" href="${href("meeting",x.id)}">${esc(x.title)} ${arrow}</a>`:""}</div>${downloadLink(f)}</article>`;
+  }).join("");
+}
+const compactFiles=matchMedia("(max-width:48rem)");
+compactFiles.addEventListener("change",()=>main.querySelectorAll(".page-index").forEach(d=>d.open=!compactFiles.matches));
+function focusLinks(p,item) {
+  const block=item.equations && p?.blocks.find(b=>b.equations===item.equations);
+  if(!block?.anchor) return "";
+  return `<div class="connections"><a href="#topic/${p.id}/${block.anchor}">${icon("book")}研读 ${esc(block.locator)}</a>${block.figure?`<a href="#atlas/${block.figure}">${icon("figure")}${esc(plates[block.figure].label)}</a>`:""}</div>`;
 }
 function meeting(x) {
   const p=programme.find(p=>p.id===x.programmeId);
   const files=materials.filter(f=>f.meetingId===x.id);
   const handouts = files.map(file=>{
     const url=resourceURL(file.url);
-    const contents=url && file.sections?.length ? `<nav aria-label="讲义分节页码"><ol class="handout-index">${file.sections.map(section=>
+    const contents=url && file.sections?.length ? `<details class="page-index" ${compactFiles.matches?"":"open"}><summary>${icon("list")}按章节阅读</summary><nav aria-label="讲义分节页码"><ol class="handout-index">${file.sections.map(section=>
       `<li><a href="${url}#page=${Number(section.page)}"><span>${section.emphasis?`<small class="section-role">${esc(section.emphasis)}</small>`:""}${esc(section.title)}</span><span class="folio">第 ${esc(section.range)} 页</span></a></li>`
-    ).join("")}</ol></nav>` : "";
-    return `<article class="handout"><p class="source">${esc(file.kind||"资料")}</p><h3>${prose(file.title)}</h3>
-      ${url?`<a class="read-file" href="${url}">打开${contents?"完整讲义":"资料"}</a>`:""}${contents}</article>`;
+    ).join("")}</ol></nav></details>` : "";
+    return `<article class="handout"><p class="source">${icon("file")}${esc(file.kind||"资料")}</p><h3>${prose(file.title)}</h3>
+      ${url?`<div class="file-actions"><a class="read-file" href="${url}">打开${contents?"讲义 PDF":"资料"} ${icon("open")}</a>${downloadLink(file)}</div>`:""}${contents}</article>`;
   }).join("");
   const heading = x.title.split(" · ");
   const label = heading.length>1 ? heading.shift() : "Seminar meeting";
-  const pdf = files.find(file=>file.sections?.length && resourceURL(file.url));
-  return `<a class="back" href="${ended(x)?"#meetings/archive":"#meetings"}">返回场次</a>`+head(label,heading.join(" · "))+
-    `<div class="session-layout"><div class="session-copy"><dl class="facts"><dt>日期</dt><dd>${x.date && !x.start && !ended(x) ? esc(dayFormat.format(timeOf(x)))+'</dd><dt>时间</dt><dd>待定' : esc(when(x,true))}</dd>
-    ${x.location?`<dt>地点</dt><dd>${esc(x.location)}</dd>`:""}${speakerIds(x).length?`<dt>${x.provisional?"拟定主讲":"主讲"}</dt><dd>${esc(speakerIds(x).map(person).filter(Boolean).join("、"))}</dd>`:""}</dl>
-    ${pdf?`<a class="mobile-pdf" href="${resourceURL(pdf.url)}">打开讲义 PDF ${arrow}</a>`:""}
-    <section class="prose">${x.abstract?`<h2>报告摘要</h2><p>${prose(x.abstract)}</p>`:"<h2>报告题目</h2><p>待定。</p>"}
-    ${(x.focus||[]).map(item=>`<section class="talk-focus"><h3><span>${esc(item.section)}</span>${esc(item.title)}</h3><p>${prose(item.text)}</p>${equations(item.equations)}</section>`).join("")}
+
+  return toolsBar("#meetings","全部场次")+head(label,heading.join(" · "))+
+    `<div class="session-meta"><dl class="facts"><dt>${icon("calendar")}<span class="sr-only">日期</span></dt><dd>${x.date && !x.start && !ended(x) ? esc(dayFormat.format(timeOf(x)))+' · 时间待定' : esc(when(x,true))}</dd>
+    ${x.location?`<dt>地点</dt><dd>${esc(x.location)}</dd>`:""}${speakerIds(x).length?`<dt>${icon("person")}<span class="sr-only">主讲</span></dt><dd>${x.provisional?"拟由":""}${esc(speakersOf(x))}主讲</dd>`:""}</dl>
+    ${p?`<nav class="connections" aria-label="相关内容"><a href="${href("topic",p.id)}">${icon("book")}${esc(p.range)}研读</a>${p.plates.length?`<a href="#atlas/${p.plates[0]}">${icon("figure")}${esc(plates[p.plates[0]].label)}</a>`:""}</nav>`:""}</div>
+    <div class="session-layout">${handouts?`<aside class="session-files" aria-label="场次资料">${handouts}</aside>`:""}
+    <div class="session-copy">
+    <section class="prose">${x.abstract?`<h2>报告摘要</h2><p>${prose(x.abstract)}</p>`:`<h2>报告题目待定</h2><a class="source-link" href="#programme">查看研读计划 ${arrow}</a>`}
+    ${(x.focus||[]).map(item=>`<section class="talk-focus"><h3><span>${esc(item.section)}</span>${esc(item.title)}</h3><p>${prose(item.text)}</p>${equations(item.equations)}${focusLinks(p,item)}</section>`).join("")}
     ${p?`<h2>会前阅读</h2>${x.reading?`<p>${esc(x.reading)}</p>`:""}<p>${link("topic",p.id,p.title+" · 研读计划")}</p>`:""}
     ${x.questions?.length?"<h2>遗留问题</h2><ul>"+x.questions.map(q=>"<li>"+esc(q)+"</li>").join("")+"</ul>":""}</section></div>
-    <section class="session-files"><h2>场次资料</h2>${handouts||"<p>本场资料待补充。</p>"}</section></div>`;
+    </div>`;
 }
 function library(tab) {
   const key=["materials","people"].includes(tab)?tab:"books";
@@ -374,6 +428,7 @@ function route(moveFocus=false, previousPosition=null, backwards=false){
   const target=page==="topic" && anchor ? document.getElementById(anchor) : null;
   main.querySelector('.contents [aria-current]')?.removeAttribute("aria-current");
   if(target && main.contains(target) && target.matches(".reading-section h2")) {
+    if (compactReader.matches) main.querySelector(".contents").open=false;
     target.focus({preventScroll:true});
     main.querySelector('.contents a[href="'+href(page,id)+"/"+anchor+'"]')?.setAttribute("aria-current","location");
     if (previousPosition==null) {
@@ -393,7 +448,8 @@ function route(moveFocus=false, previousPosition=null, backwards=false){
   }
 }
 main.addEventListener("click",event=>{
-  const enlarge=event.target.closest("[data-enlarge]");
+  const enlarge=event.target.closest("[data-enlarge]") ||
+    event.target.closest(".plate-art img,.plate-art .ellipse-plot")?.closest("figure").querySelector("[data-enlarge]");
   if(enlarge){
     const id=enlarge.dataset.enlarge, plate=plates[id];
     const dialog=document.querySelector("#plate-dialog");
@@ -407,6 +463,7 @@ main.addEventListener("click",event=>{
     plot.replaceChildren(original.cloneNode(true));
     const slider=stage.querySelector("input[type=range]");
     dialog.querySelector(".reference").innerHTML=referenceText(plate.source)+" · 重绘"+(slider?" · "+ellipseValues(slider.valueAsNumber):"");
+    enlarge.focus({preventScroll:true});
     dialog.showModal();
     plot.scrollLeft=0;
     zoomFrom(original);
@@ -558,3 +615,61 @@ reduceMotion.addEventListener("change",()=>{
   document.getAnimations().forEach(animation=>animation.finish());
 });
 route();
+
+// Re-enter the current section even if its URL already matches.
+document.addEventListener("click",event=>{
+  const a=event.target.closest('a[href^="#"]');
+  if (!a || !a.hash || a.hash!==location.hash || event.defaultPrevented ||
+      event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  if (a.closest(".tabs,.gallery nav")) return;
+  const target=main.querySelector(".reading-section h2[id='"+CSS.escape(a.hash.split("/")[2]||"")+"']");
+  if (compactReader.matches && main.querySelector(".contents")) main.querySelector(".contents").open=false;
+  (target||main).focus({preventScroll:true});
+  if (target) target.scrollIntoView({block:"start"});
+  else window.scrollTo(0,0);
+});
+main.addEventListener("click",async event=>{
+  const button=event.target.closest(".copy");
+  if(!button) return;
+  const url=new URL(location.href);
+  url.search="";
+  if (url.pathname.endsWith("/index.html") && url.protocol!=="file:") url.pathname=url.pathname.slice(0,-10);
+  try {
+    await navigator.clipboard.writeText(url.href);
+    button.innerHTML=icon("check")+"已复制";
+    clearTimeout(button.restore);
+    button.restore=setTimeout(()=>button.innerHTML=icon("link")+"复制链接",1800);
+  } catch { window.prompt("复制本页链接",url.href); }
+});
+let readingFrame;
+function trackReading() {
+  if (readingFrame || main.dataset.page!=="topic") return;
+  readingFrame=requestAnimationFrame(()=>{
+    readingFrame=null;
+    const headings=[...main.querySelectorAll(".reading-section h2[id]")];
+    if(!headings.length) return;
+    const current=headings.filter(h=>h.getBoundingClientRect().top<=Math.min(164,innerHeight*.3)).pop();
+    const links=main.querySelectorAll(".contents a");
+    const indicator=main.querySelector(".reading-now");
+    if(indicator && !indicator.closest("details").open && indicator.textContent!==(current?.textContent||"")) indicator.textContent=current?.textContent||"";
+    for (const a of links) {
+      if(current && a.hash.endsWith("/"+current.id)) a.setAttribute("aria-current","location");
+      else a.removeAttribute("aria-current");
+    }
+  });
+}
+window.addEventListener("scroll",trackReading,{passive:true});
+window.addEventListener("hashchange",trackReading);
+trackReading();
+
+document.addEventListener("keydown",e=>{
+  const toc=main.querySelector(".contents[open]");
+  if(e.key==="Escape" && compactReader.matches && toc && !document.querySelector("dialog[open]")){
+    toc.open=false;
+    toc.querySelector("summary").focus({preventScroll:true});
+  }
+});
+main.addEventListener("toggle",e=>{
+  if(e.target.matches(".contents") && !e.target.open) trackReading();
+},true);
